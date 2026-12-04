@@ -1,0 +1,696 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>MoneyFlow | Private Finance</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+
+    <!-- SIDEBAR -->
+
+    <aside>
+
+        <div class="brand">
+            <b>◈</b> MoneyFlow<span>.</span>
+        </div>
+
+        <small>PRIVATE FINANCE / 01</small>
+
+        <nav>
+            <a href="#overview">◫ Overview</a>
+            <a href="#transactions">↔ Transactions</a>
+            <a href="#budgets">◎ Budgets</a>
+            <a href="#goals">◇ Savings goals</a>
+            <a href="#analytics">▥ Analytics</a>
+        </nav>
+
+        <div class="aside-note">
+            YOUR MONEY.<br>
+            YOUR FUTURE.
+            <p>Make every euro count.</p>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN DASHBOARD -->
+
+    <main id="overview">
+
+        <header>
+            <div>
+                <small>PERSONAL WEALTH WORKSPACE</small>
+                <h1>Financial overview</h1>
+            </div>
+
+            <a class="button" href="#entry">
+                + New transaction
+            </a>
+        </header>
+
+
+        {% for message in get_flashed_messages() %}
+            <p class="notice">{{ message }}</p>
+        {% endfor %}
+
+
+        <!-- MONTH SELECTOR -->
+
+        <form class="month" method="get">
+
+            <label>
+                Reporting month
+
+                <input type="month"
+                       name="month"
+                       value="{{ month }}"
+                       required>
+            </label>
+
+            <button>View month</button>
+
+        </form>
+
+
+        <!-- PREMIUM BALANCE CARD -->
+
+        <section class="hero">
+
+            <div>
+                <small>
+                    NET BALANCE · ALL RECORDED TRANSACTIONS
+                </small>
+
+                <h2>{{ balance|money }}</h2>
+
+                <p>Clarity today. Confidence tomorrow.</p>
+            </div>
+
+            <div class="seal">
+                ◈
+                <small>EUR / PERSONAL</small>
+            </div>
+
+        </section>
+
+
+        <!-- FINANCIAL STATISTICS -->
+
+        <section class="stats">
+
+            <article>
+                <small>MONTHLY INCOME</small>
+                <h2 class="green">{{ income|money }}</h2>
+            </article>
+
+            <article>
+                <small>MONTHLY EXPENSES</small>
+                <h2 class="rose">{{ expenses|money }}</h2>
+            </article>
+
+            <article>
+                <small>NET MONTHLY SAVINGS</small>
+                <h2>{{ (income-expenses)|money }}</h2>
+            </article>
+
+            <article>
+                <small>SAVINGS RATE</small>
+
+                <h2>
+                    {{ (rate|string+'%')
+                       if rate is not none else '—' }}
+                </h2>
+            </article>
+
+        </section>
+
+
+        <!-- FINANCIAL ANALYTICS -->
+
+        <div class="grid" id="analytics">
+
+            <section class="panel">
+
+                <small>SPENDING INTELLIGENCE</small>
+
+                <h2>Expense breakdown</h2>
+
+                <div class="chart">
+
+                    <div class="donut"
+                         style="{{ 'background: ' ~ gradient }}">
+
+                        <div>
+                            <small>TOTAL</small>
+                            <strong>{{ expenses|money }}</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="legend">
+
+                        {% for name,value,color in breakdown %}
+
+                            <div>
+                               <i style="{{ 'background: ' ~ color }}"></i>
+
+                                {{ name }}
+
+                                <b>{{ value|money }}</b>
+                            </div>
+
+                        {% else %}
+
+                            <p>No expenses this month.</p>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- CASH FLOW -->
+
+            <section class="panel">
+
+                <small>MONTHLY REPORT · {{ month }}</small>
+
+                <h2>Cash flow</h2>
+
+                {% set maximum = [income,expenses,1]|max %}
+
+                <p>
+                    Income
+                    <b>{{ income|money }}</b>
+                </p>
+
+                <progress value="{{ income }}"
+                          max="{{ maximum }}">
+                </progress>
+
+                <p>
+                    Expenses
+                    <b>{{ expenses|money }}</b>
+                </p>
+
+                <progress class="expense"
+                          value="{{ expenses }}"
+                          max="{{ maximum }}">
+                </progress>
+
+                <h3>
+                    Budgeting indicator:
+                    {{ score if score is not none else '—' }}
+                    / 100
+                </h3>
+
+                <p class="muted">
+                    Illustrative score: 50 + twice the savings
+                    rate, limited to 0–100.
+                    Not a credit score or financial assessment.
+                </p>
+
+            </section>
+
+        </div>
+
+
+        <!-- ADD TRANSACTION -->
+
+        <section class="panel" id="entry">
+
+            <small>MANAGE YOUR MONEY</small>
+
+            <h2>
+                {{ 'Edit transaction'
+                   if edit else 'New transaction' }}
+            </h2>
+
+            <form method="post"
+                  action="{{ url_for('transaction') }}"
+                  class="fields">
+
+                {% if edit %}
+
+                    <input type="hidden"
+                           name="id"
+                           value="{{ edit.id }}">
+
+                {% endif %}
+
+                <label>
+                    Description
+
+                    <input name="title"
+                           maxlength="100"
+                           required
+                           value="{{ edit.title if edit else '' }}"
+                           placeholder="e.g. Grocery shopping">
+                </label>
+
+                <label>
+                    Type
+
+                    <select name="kind">
+
+                        {% for k in ['expense','income'] %}
+
+                            <option value="{{ k }}"
+                                {% if edit and edit.kind == k %}
+                                    selected
+                                {% endif %}>
+
+                                {{ k|title }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+                </label>
+
+                <label>
+                    Category
+
+                    <select name="category">
+
+                        {% for c in categories %}
+
+                            <option
+                                {% if edit and edit.category == c %}
+                                    selected
+                                {% endif %}>
+
+                                {{ c }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+                </label>
+
+                <label>
+                    Amount (€)
+
+                    <input type="number"
+                           name="amount"
+                           min="0.01"
+                           step="0.01"
+                           required
+                           value="{{ edit.cents/100 if edit else '' }}">
+                </label>
+
+                <label>
+                    Date
+
+                    <input type="date"
+                           name="day"
+                           required
+                           value="{{ edit.day if edit else today }}">
+                </label>
+
+                <button>Save transaction</button>
+
+            </form>
+
+        </section>
+
+
+        <!-- TRANSACTION HISTORY -->
+
+        <section class="panel" id="transactions">
+
+            <div class="heading">
+
+                <h2>Transaction history</h2>
+
+                <a class="button secondary"
+                   href="{{ url_for('export',
+                          month=month,q=q,kind=kind) }}">
+
+                    ↓ Export CSV
+
+                </a>
+
+            </div>
+
+
+            <!-- SEARCH AND FILTER -->
+
+            <form class="filters"
+                  method="get"
+                  action="/#transactions">
+
+                <input type="hidden"
+                       name="month"
+                       value="{{ month }}">
+
+                <input name="q"
+                       placeholder="Search description or category"
+                       value="{{ q }}">
+
+                <select name="kind">
+
+                    {% for k in ['all','income','expense'] %}
+
+                        <option
+                            {% if kind == k %}selected{% endif %}>
+
+                            {{ k }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <button>Filter</button>
+
+            </form>
+
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for t in transactions %}
+
+                            <tr>
+
+                                <td>{{ t.title }}</td>
+
+                                <td>{{ t.day }}</td>
+
+                                <td>{{ t.category }}</td>
+
+                                <td class="{{ 'green'
+                                    if t.kind=='income'
+                                    else 'rose' }}">
+
+                                    {{ '+' if t.kind=='income'
+                                       else '−' }}
+
+                                    {{ t.cents|money }}
+
+                                </td>
+
+                                <td>
+
+                                    <a href="{{ url_for('index',
+                                        month=month,
+                                        edit=t.id) }}#entry">
+
+                                        Edit
+
+                                    </a>
+
+                                    <form class="inline"
+                                          method="post"
+                                          action="{{ url_for(
+                                          'delete',
+                                          kind='transaction',
+                                          id=t.id,
+                                          month=month) }}">
+
+                                        <button class="quiet">
+                                            Delete
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="5">
+                                    No transactions found.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <div class="grid">
+
+
+            <!-- MONTHLY BUDGETS -->
+
+            <section class="panel" id="budgets">
+
+                <small>SPEND WITH PURPOSE</small>
+
+                <h2>Monthly budgets</h2>
+
+                <form class="fields"
+                      method="post"
+                      action="{{ url_for('budget',month=month) }}">
+
+                    <label>
+                        Category
+
+                        <select name="category">
+
+                            {% for c in categories %}
+                                <option>{{ c }}</option>
+                            {% endfor %}
+
+                        </select>
+                    </label>
+
+                    <label>
+                        Limit (€)
+
+                        <input name="amount"
+                               type="number"
+                               min="0.01"
+                               step="0.01"
+                               required>
+                    </label>
+
+                    <button>Set budget</button>
+
+                </form>
+
+
+                {% for b in budgets %}
+
+                    <div class="item">
+
+                        <h3>{{ b.category }}</h3>
+
+                        <p>
+                            {{ spending[b.category]|money }}
+                            /
+                            {{ b.cents|money }}
+                        </p>
+
+                        <progress
+                            value="{{ [spending[b.category],
+                                     b.cents]|min }}"
+                            max="{{ b.cents }}">
+                        </progress>
+
+
+                        {% if spending[b.category] > b.cents %}
+
+                            <p class="rose">
+
+                                Budget exceeded by
+
+                                {{ (spending[b.category]
+                                    -b.cents)|money }}
+
+                            </p>
+
+                        {% elif spending[b.category] >= b.cents * 0.8 %}
+
+                            <p class="gold">
+                                Approaching budget limit
+                            </p>
+
+                        {% endif %}
+
+
+                        <form method="post"
+                              action="{{ url_for(
+                              'delete',
+                              kind='budget',
+                              id=b.category,
+                              month=month) }}">
+
+                            <button class="quiet">
+                                Remove
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            </section>
+
+
+            <!-- SAVINGS GOALS -->
+
+            <section class="panel" id="goals">
+
+                <small>BUILD YOUR FUTURE</small>
+
+                <h2>Savings goals</h2>
+
+                <form class="fields"
+                      method="post"
+                      action="{{ url_for('goal') }}">
+
+                    <label>
+                        Goal name
+
+                        <input name="title"
+                               required
+                               maxlength="100"
+                               placeholder="New laptop">
+                    </label>
+
+                    <label>
+                        Target (€)
+
+                        <input name="target"
+                               type="number"
+                               min="0.01"
+                               step="0.01"
+                               required>
+                    </label>
+
+                    <label>
+                        Already saved (€)
+
+                        <input name="saved"
+                               type="number"
+                               min="0"
+                               step="0.01"
+                               value="0"
+                               required>
+                    </label>
+
+                    <button>Create goal</button>
+
+                </form>
+
+
+                {% for g in goals %}
+
+                    <div class="item">
+
+                        <h3>{{ g.title }}</h3>
+
+                        <p>
+                            {{ g.saved|money }}
+                            /
+                            {{ g.target|money }}
+                            ·
+                            {{ (g.saved/g.target*100)|round(1) }}%
+                        </p>
+
+                        <progress
+                            value="{{ [g.saved,g.target]|min }}"
+                            max="{{ g.target }}">
+                        </progress>
+
+                        {% if g.saved >= g.target %}
+
+                            <p class="green">
+                                Goal achieved!
+                            </p>
+
+                        {% endif %}
+
+
+                        <form class="filters"
+                              method="post"
+                              action="{{ url_for(
+                              'contribute',id=g.id) }}">
+
+                            <input aria-label="Contribution amount"
+                                   name="amount"
+                                   type="number"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="€ amount"
+                                   required>
+
+                            <button>Add savings</button>
+
+                        </form>
+
+
+                        <form method="post"
+                              action="{{ url_for(
+                              'delete',kind='goal',id=g.id) }}">
+
+                            <button class="quiet">
+                                Remove goal
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+                <p class="muted">
+                    Goals are manual progress records,
+                    not transfers or deductions from your balance.
+                </p>
+
+            </section>
+
+        </div>
+
+
+        <!-- FOOTER -->
+
+        <footer>
+            MoneyFlow ◈ Personal finance workspace · Local demonstration
+        </footer>
+
+    </main>
+
+</body>
+</html>
