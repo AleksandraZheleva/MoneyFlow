@@ -64,7 +64,7 @@ The application features a luxury FinTech-inspired interface with:
 
 5. Open the following address in your browser:
 
-   127.0.0.1 moneyflow-webapp
+  https://aleksandrazhv.pythonanywhere.com/moneyflow/
 
 The application runs locally and uses SQLite for data storage.
 
